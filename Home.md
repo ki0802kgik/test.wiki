@@ -238,3 +238,74 @@ Posts/view.ctp
 <?= $this->Form->button(__('アップロード')) ?>
 <?= $this->Form->end() ?>
 ```
+
+```
+src/Controller/TrnMemberImgsController.php
+
+<?php
+namespace App\Controller;
+
+use App\Controller\AppController;
+use Cake\ORM\TableRegistry;
+use App\Model\Entity\TrnMemberImg;
+
+class TrnMemberImgsController extends AppController
+{
+  private $_img;
+  private $_imgName;
+  private $_fileName;
+
+  public function save()
+  {
+    if ($this->request->is('post')) {
+
+      $this->_img = $this->request->data['img'];
+
+      $this->_fileName = $this->_img['name'];
+
+      //DBにファイル名保存
+      $this->_save();
+
+    } else {
+      $this->Flash->error('登録失敗');
+      return $this->redirect('/posts/');
+    }
+      $this->Flash->success('登録完了');
+      return $this->redirect('/posts/');
+   }
+
+   private function _save() {
+
+     $this->_imgName = sprintf(
+       '%s_%s_%s',
+       time(),
+       sha1(uniqid(mt_rand(),true)),
+       $this->_fileName
+     );
+
+     //$savePath = '/uploads/'.$this->_imgName;
+     $savePath = 'img/'.$this->_imgName;
+     $res = move_uploaded_file($this->_img['tmp_name'], $savePath);
+
+     if($res===false) {
+       throw new \Exception('ファイルアップロードに失敗しました');
+     }
+     return $savePath;
+   }
+
+   private function _validateImageType() {
+     $this->_imgType = exif_imagetype($this->_img['tmp_name']);
+     switch($this->_imgType) {
+       case IMAGETYPE_GIF:
+        return 'gif';
+       case IMAGETYPE_JPEG:
+         return 'jpg';
+       case IMAGETYPE_PNG:
+         return 'png';
+       default:
+         throw new \Exception('拡張子がgif、jpg、pngでありません');
+     }
+   }
+}
+
+```
